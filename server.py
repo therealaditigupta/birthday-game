@@ -1,59 +1,113 @@
 #!/usr/bin/env python3
-"""Serves the game and saves every registered player to players.json.
+"""Serves public/ and the game API. All rules live in game.py.
 
 Run: python3 server.py [port]   (default: $PORT, else 8000)
-
-Only files in public/ are served, so players.json and the code stay private.
-Set DATA_DIR to keep players.json somewhere else (the server uses
-/var/lib/birthday-game).
-
-API:
-  GET  /api/players  -> list of players
-  POST /api/players  {id?, name, selfie} -> the saved player. A known id updates
-                      that player; no id (or an unknown one) registers a new player.
+Env: DATA_DIR (where game.db lives), ADMIN_CODE (the magic code; admin is off if unset).
 """
 import json
 import os
+import re
 import sys
 import threading
 import time
-import uuid
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import game
+
 ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / 'public'
-DB = Path(os.environ.get('DATA_DIR') or ROOT) / 'players.json'
-MAX_BODY = 1_000_000  # a 640 px JPEG selfie is about 50-150 KB
-lock = threading.Lock()
+DATA_DIR = Path(os.environ.get('DATA_DIR') or ROOT)
+ADMIN_CODE = os.environ.get('ADMIN_CODE', '')
+MAX_BODY = 1_500_000  # a selfie or capture photo is ~50-150 KB
+lock = threading.Lock()  # one request touches the database at a time
+conn = None
 
 
-# ponytail: one JSON file rewritten on each save. Fine for a party of players;
-# move to SQLite if writes get frequent (live positions, kills).
-def load():
-    try:
-        return json.loads(DB.read_text())
-    except FileNotFoundError:
-        return {}
+def open_db(path=None):
+    global conn
+    conn = game.connect(str(path or DATA_DIR / 'game.db'))
+    return conn
 
 
-def save(players):
-    tmp = DB.with_suffix('.tmp')
-    tmp.write_text(json.dumps(players))
-    os.replace(tmp, DB)  # atomic swap, so a crash mid-write can't wipe the file
+def api_state(me, body, m, now, token):
+    game.settle(conn, now)
+    return game.state(conn, now, me)
 
 
-def validate(body):
-    if not isinstance(body, dict):
-        raise ValueError('Bad request.')
-    name = body.get('name')
-    selfie = body.get('selfie')
-    if not isinstance(name, str) or not 1 <= len(name.strip()) <= 40:
-        raise ValueError('Name must be 1 to 40 characters.')
-    if not isinstance(selfie, str) or not selfie.startswith('data:image/jpeg;base64,'):
-        raise ValueError('Selfie must be a JPEG photo.')
-    pid = body.get('id') if isinstance(body.get('id'), str) else None
-    return pid, name.strip(), selfie
+def api_join(me, body, m, now, token):
+    pid, token = game.join(conn, now, token, body.get('name'), body.get('selfie'))
+    return {'id': pid, 'token': token}
+
+
+def api_unlock(me, body, m, now, token):
+    pid, token = game.unlock(conn, token, body.get('code'), ADMIN_CODE, body.get('name'))
+    return {'id': pid, 'token': token}
+
+
+def api_start(me, body, m, now, token):
+    game.set_start(conn, now, me, start_at=body.get('startAt'), start_now=bool(body.get('now')))
+    return {'ok': True}
+
+
+def api_reset(me, body, m, now, token):
+    game.reset(conn, me)
+    return {'ok': True}
+
+
+def api_location(me, body, m, now, token):
+    game.set_location(conn, now, me, body.get('lat'), body.get('lng'), body.get('accuracy'))
+    game.settle(conn, now)
+    return {'ok': True}
+
+
+def api_capture(me, body, m, now, token):
+    return {'id': game.start_capture(conn, now, me, body.get('victimId'), body.get('photo'))}
+
+
+def api_capture_action(me, body, m, now, token):
+    cid, action = m.group(1), m.group(2)
+    if action == 'answer':
+        game.answer(conn, now, me, cid, body.get('yes'))
+        game.settle(conn, now)
+        return {'ok': True}
+    if action == 'retry':
+        return {'id': game.retry(conn, now, me, cid)}
+    game.cancel_capture(conn, now, me, cid)
+    return {'ok': True}
+
+
+def api_admin_player(me, body, m, now, token):
+    pid, action = m.group(1), m.group(2)
+    if action == 'eliminate':
+        game.admin_eliminate(conn, now, me, pid, body.get('reason'), body.get('attackerId'),
+                             body.get('holderId'), body.get('notes'))
+    elif action == 'uneliminate':
+        game.uneliminate(conn, now, me, pid, body.get('notes'))
+    elif action == 'recovery':
+        return {'code': game.make_recovery(conn, me, pid)}
+    else:
+        game.remove_admin(conn, me, pid)
+    return {'ok': True}
+
+
+def api_recover(me, body, m, now, token):
+    pid, token = game.use_recovery(conn, body.get('code'))
+    return {'id': pid, 'token': token}
+
+
+ROUTES = [
+    ('GET', r'/api/state', api_state),
+    ('POST', r'/api/join', api_join),
+    ('POST', r'/api/admin/unlock', api_unlock),
+    ('POST', r'/api/admin/start', api_start),
+    ('POST', r'/api/admin/reset', api_reset),
+    ('POST', r'/api/location', api_location),
+    ('POST', r'/api/captures', api_capture),
+    ('POST', r'/api/captures/([0-9a-f]{32})/(answer|retry|cancel)', api_capture_action),
+    ('POST', r'/api/admin/players/([0-9a-f]{32})/(eliminate|uneliminate|recovery|remove-admin)', api_admin_player),
+    ('POST', r'/api/recover', api_recover),
+]
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -70,40 +124,71 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(raw)
 
     def do_GET(self):
-        if self.path.split('?')[0] == '/api/players':
-            with lock:
-                players = load()
-            return self.send_json(200, list(players.values()))
+        path = self.path.split('?')[0]
+        if path.startswith('/api/'):
+            return self.api('GET', path)
+        m = re.fullmatch(r'/img/([0-9a-f]{32})\.jpg', path)
+        if m:
+            return self.image(m.group(1))
+        if re.fullmatch(r'/r/[A-Za-z0-9_-]+', path):
+            self.path = '/index.html'  # recovery links open the app
         return super().do_GET()
 
     def do_POST(self):
-        if self.path.split('?')[0] != '/api/players':
+        path = self.path.split('?')[0]
+        if not path.startswith('/api/'):
             return self.send_json(404, {'error': 'Not found.'})
-        size = int(self.headers.get('Content-Length') or 0)
-        if size > MAX_BODY:
-            return self.send_json(413, {'error': 'That selfie is too large.'})
-        try:
-            pid, name, selfie = validate(json.loads(self.rfile.read(size) or b'null'))
-        except ValueError as e:  # includes bad JSON
-            msg = str(e) if not isinstance(e, json.JSONDecodeError) else 'Bad request.'
-            return self.send_json(400, {'error': msg})
+        return self.api('POST', path)
 
-        # ponytail: anyone who knows a player's id can edit that player. Fine on a
-        # private tailnet; add a per-player secret before hosting publicly.
+    def image(self, image_id):
         with lock:
-            players = load()
-            if pid not in players:
-                pid = uuid.uuid4().hex
-                players[pid] = {'id': pid, 'joinedAt': int(time.time())}
-            players[pid].update(name=name, selfie=selfie)
-            save(players)
-            player = players[pid]
-        self.send_json(200, player)
+            row = conn.execute('SELECT data FROM images WHERE id=?', (image_id,)).fetchone()
+        if not row:
+            return self.send_json(404, {'error': 'Not found.'})
+        self.send_response(200)
+        self.send_header('Content-Type', 'image/jpeg')
+        self.send_header('Content-Length', str(len(row['data'])))
+        self.send_header('Cache-Control', 'public, max-age=31536000, immutable')
+        self.end_headers()
+        self.wfile.write(row['data'])
+
+    def api(self, method, path):
+        for route_method, pattern, fn in ROUTES:
+            m = re.fullmatch(pattern, path)
+            if m and route_method == method:
+                break
+        else:
+            return self.send_json(404, {'error': 'Not found.'})
+        body = {}
+        if method == 'POST':
+            size = int(self.headers.get('Content-Length') or 0)
+            if size > MAX_BODY:
+                return self.send_json(413, {'error': 'That photo is too large.'})
+            try:
+                body = json.loads(self.rfile.read(size) or b'{}')
+            except json.JSONDecodeError:
+                return self.send_json(400, {'error': 'Bad request.'})
+            if not isinstance(body, dict):
+                return self.send_json(400, {'error': 'Bad request.'})
+        auth = self.headers.get('Authorization', '')
+        token = auth[7:] if auth.startswith('Bearer ') else None
+        with lock:
+            try:
+                me = game.person_for(conn, token)
+                result = fn(me, body, m, time.time(), token)
+                conn.commit()
+            except game.GameError as e:
+                conn.rollback()
+                return self.send_json(e.status, {'error': str(e)})
+            except Exception:
+                conn.rollback()
+                raise
+        self.send_json(200, result)
 
 
 if __name__ == '__main__':
     port = int(sys.argv[1] if len(sys.argv) > 1 else os.environ.get('PORT', 8000))
-    # Stays on 127.0.0.1 even when hosted: Caddy receives the public HTTPS
-    # traffic and forwards it here.
+    open_db()
     print(f'Serving on http://localhost:{port}', flush=True)
+    # Stays on 127.0.0.1 even when hosted: Caddy forwards public traffic here.
     ThreadingHTTPServer(('127.0.0.1', port), Handler).serve_forever()
