@@ -11,10 +11,12 @@ A phone-first web app for a live game of Assassin around Mission Bay, San Franci
 ## Run it
 
 ```sh
-python3 -m http.server 8000
+python3 server.py
 ```
 
 Open http://localhost:8000. Browsers only share location on `localhost` or an `https` page, so testing on a phone needs the app hosted over https (or a tunnel such as `tailscale serve` or `ngrok`).
+
+Testing away from Mission Bay: open http://localhost:8000/?test. Test mode shows your pin wherever you are and lets the map pan and zoom out past the game area. The "not in the game's mapped area" banner still shows, so you can see what real players would see.
 
 ## Files
 
@@ -22,6 +24,7 @@ Open http://localhost:8000. Browsers only share location on `localhost` or an `h
 - `styles.css`: theme and layout, light and dark
 - `app.js`: checklist logic, location requests, map
 - `zone.js`: the game outline, the 200 m buffer, and the inside/outside check
+- `server.py`: serves the app and saves each registered player to `players.json` (not committed). Test: `python3 test_server.py`
 
 ## Adjusting the game area
 
@@ -29,4 +32,4 @@ The outline in `zone.js` was traced from a screenshot, so it can be off by a few
 
 ## Map data
 
-Tiles come from CARTO basemaps on OpenStreetMap data, loaded through Leaflet 1.9.4 from cdnjs. Both need attribution, which the map shows in its corner.
+Tiles come from the OpenStreetMap tile server (free for light use; CARTO now needs an API key). The map library, Leaflet 1.9.4, loads from cdnjs. Both need attribution, which the map shows in its corner.

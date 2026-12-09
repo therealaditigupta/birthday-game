@@ -2,6 +2,10 @@ import { GAME_AREA, BUFFER_M, locate, boundsAround } from './zone.js';
 
 const $ = (id) => document.getElementById(id);
 
+// Open the page with ?test to play from anywhere: the map stops locking to
+// Mission Bay and your pin shows even when you're outside the game area.
+const TEST_MODE = new URLSearchParams(location.search).has('test');
+
 const state = {
   selfie: null, // data URL of the resized photo
   name: '',
@@ -130,13 +134,63 @@ locBtn.addEventListener('click', () => {
   );
 });
 
-joinBtn.addEventListener('click', () => {
-  if (joinBtn.disabled) return;
+/* ---------------- saved players ---------------- */
+
+// The server keeps every player; this phone only remembers which one it is.
+const PLAYER_KEY = 'assassin.playerId';
+
+async function savePlayer() {
+  const res = await fetch('/api/players', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: localStorage.getItem(PLAYER_KEY), name: state.name.trim(), selfie: state.selfie }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Couldn’t save you. Try again.');
+  localStorage.setItem(PLAYER_KEY, data.id);
+}
+
+// After a reload, skip the join screen if this phone already registered.
+async function restorePlayer() {
+  const id = localStorage.getItem(PLAYER_KEY);
+  if (!id) return;
+  try {
+    const res = await fetch('/api/players');
+    const me = (await res.json()).find((p) => p.id === id);
+    if (!me) return localStorage.removeItem(PLAYER_KEY); // server no longer has us
+    state.selfie = me.selfie;
+    state.name = me.name;
+    enterPlay();
+  } catch {
+    // Server unreachable: stay on the join screen.
+  }
+}
+
+function enterPlay() {
   $('join').hidden = true;
   $('play').hidden = false;
   $('playAvatar').src = state.selfie;
   $('playName').textContent = state.name.trim();
   startMap();
+}
+
+const joinError = $('joinError');
+
+joinBtn.addEventListener('click', async () => {
+  if (joinBtn.disabled) return;
+  joinBtn.disabled = true;
+  joinBtn.textContent = 'Joining…';
+  joinError.hidden = true;
+  try {
+    await savePlayer();
+    enterPlay();
+  } catch (e) {
+    joinError.textContent = e instanceof TypeError ? 'Couldn’t reach the game server. Try again.' : e.message;
+    joinError.hidden = false;
+    refresh();
+  } finally {
+    joinBtn.textContent = 'Join the game';
+  }
 });
 
 /* ---------------- map ---------------- */
@@ -150,20 +204,19 @@ function formatDistance(m) {
 }
 
 function startMap() {
-  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-
   map = L.map('map', {
     zoomControl: false,
-    maxBounds: boundsAround(GAME_AREA, BUFFER_M + 250),
+    maxBounds: TEST_MODE ? null : boundsAround(GAME_AREA, BUFFER_M + 250),
     maxBoundsViscosity: 1,
     maxZoom: 19,
   });
   L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-  L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? 'dark_all' : 'light_all'}/{z}/{x}/{y}{r}.png`, {
-    subdomains: 'abcd',
-    maxZoom: 20,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+  // ponytail: OSM's free tiles allow light use like a party game. Switch to a keyed
+  // provider (CARTO, MapTiler, Stadia) if many players play at once.
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
 
   // Fade everything outside the game area so the playable streets stand out.
@@ -183,7 +236,7 @@ function startMap() {
   map.on('zoomend', sizeBuffer);
 
   map.fitBounds(boundsAround(GAME_AREA, 40));
-  map.setMinZoom(map.getZoom());
+  if (!TEST_MODE) map.setMinZoom(map.getZoom());
   sizeBuffer();
 
   const icon = L.divIcon({ className: 'me-pin', html: `<img src="${state.selfie}" alt="">`, iconSize: [44, 44], iconAnchor: [22, 22] });
@@ -206,17 +259,21 @@ function showPosition(p) {
 
   if (status === 'outside') {
     $('outBanner').hidden = false;
-    $('outDetail').textContent = `You’re about ${formatDistance(distanceM)} from the edge. Head to Mission Bay to play.`;
+    $('outDetail').textContent = `You’re about ${formatDistance(distanceM)} from the edge. ` +
+      (TEST_MODE ? 'Test mode: showing you anyway.' : 'Head to Mission Bay to play.');
     statusEl.textContent = 'Outside the game area';
     statusEl.classList.remove('ok');
-    meMarker.remove();
-    accuracyCircle.remove();
-    return;
+    if (!TEST_MODE) {
+      meMarker.remove();
+      accuracyCircle.remove();
+      return;
+    }
+  } else {
+    $('outBanner').hidden = true;
+    statusEl.textContent = status === 'inside' ? 'You’re in the game area' : 'You’re at the edge of the game area';
+    statusEl.classList.add('ok');
   }
-
-  $('outBanner').hidden = true;
-  statusEl.textContent = status === 'inside' ? 'You’re in the game area' : 'You’re at the edge of the game area';
-  statusEl.classList.add('ok');
+  if (TEST_MODE) statusEl.textContent += ' (test mode)';
 
   meMarker.setLatLng([p.lat, p.lng]).addTo(map);
   accuracyCircle.setLatLng([p.lat, p.lng]).setRadius(p.accuracy || 1).addTo(map);
@@ -228,3 +285,4 @@ function showPosition(p) {
 }
 
 refresh();
+restorePlayer();

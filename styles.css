@@ -161,6 +161,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--line); outl
   background: var(--concrete);
 }
 .leaflet-container { font-family: var(--font); }
+/* OSM has no dark tiles, so flip the light ones in dark mode. */
+@media (prefers-color-scheme: dark) {
+  .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85); }
+}
 
 /* Leaflet paths take their colors from these classes, so the theme applies. */
 .zone-line { stroke: var(--line); fill: var(--line); }
