@@ -153,8 +153,10 @@ Top to bottom:
   - "Jason tagged Tyler. Jason now has 5 points."
   - "Admin eliminated Sam."
   - "Admin un-eliminated Tyler."
+  - "Jason asked the hosts to review his capture of Tyler."
   - "Game over! Jason wins."
 - An unread dot on the bell. Keep it minimal, never a pop-up.
+- Everyone sees the same feed, hosts and players alike. Dispute requests appear there for all; there is no separate host feed.
 
 ### H. Admin (new)
 - **Magic code prompt**: tapping the hidden icon opens a dramatic little sheet reading **"WHAT IS THE MAGIC CODE?"** with one field. Wrong code: a playful shake and a "Nope." message. Right code: "You're an admin".

@@ -107,8 +107,9 @@ Players join on their phones inside the game area around Mission Bay. Each playe
   - "Jason tagged Tyler. Jason now has 5 points."
   - "Admin eliminated Sam."
   - "Admin un-eliminated Tyler."
+  - "Jason asked the hosts to review his capture of Tyler."
   - "Game over! Jason wins."
-- Disputes and admin-only events do not appear in the public feed.
+- Everyone sees the same feed, hosts included. There is no host-only feed: a dispute request shows up for everyone, and hosts act on it from the admin dispute list.
 
 ## 9. Pages
 
