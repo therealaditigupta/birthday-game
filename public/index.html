@@ -8,42 +8,89 @@
   <title>Assassin SF</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <!-- Reused icons -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-mark" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="3.5" width="14" height="17" rx="1.5" transform="rotate(-8 12 12)"/><rect x="7.4" y="6" width="9.2" height="8.6" transform="rotate(-8 12 12)"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 18 18"><path d="M4 9.5l3.2 3L14 5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M6 6L94 94M94 6L6 94" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 18"><path d="M2 16L3.5 4l5 5L12 1.5 15.5 9l5-5L22 16Z" fill="currentColor" stroke="var(--card)" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h3L9 4.5h6L16.5 7h3A1.5 1.5 0 0 1 21 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5Z" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6"/></g></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6.5-6.1-6.5-11A6.5 6.5 0 0 1 18.5 10c0 4.9-6.5 11-6.5 11Z" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4"/></g></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></g></symbol>
+  </svg>
+
   <main class="shell">
 
-    <section id="join" class="screen">
-      <header class="join-head">
-        <h1>Assassin</h1>
-        <p class="where">Mission Bay, San Francisco</p>
-      </header>
+    <!-- A1 · Countdown -->
+    <section id="countdown" class="screen" hidden>
+      <div class="brand-row">
+        <div>
+          <h1 class="title">Assassin</h1>
+          <p class="where">Mission Bay, San Francisco</p>
+        </div>
+        <button class="admin-mark" type="button" aria-label="About"><svg width="20" height="20"><use href="#i-mark"/></svg></button>
+      </div>
+      <div class="cd-card">
+        <div class="cd-when" id="cdWhen">The game starts soon</div>
+        <div class="cd-digits" id="cdDigits">--:--</div>
+        <div class="cd-unit" id="cdUnit">minutes and seconds to go</div>
+      </div>
+      <div class="teaser">
+        <p>Tap someone on the shoulder, snap their "you got me" face, take their points. Last one standing wins.</p>
+        <button class="link" type="button" data-open="howtoSheet">How to play</button>
+      </div>
+      <div class="keep-open"><span class="dot bay"></span><span>Keep this page open; it'll let you join the moment it starts.</span></div>
+    </section>
 
-      <ol class="checklist">
+    <!-- B · Join -->
+    <section id="join" class="screen" hidden>
+      <div class="brand-row">
+        <h1 class="title">Assassin</h1>
+        <button class="admin-mark" type="button" aria-label="About"><svg width="20" height="20"><use href="#i-mark"/></svg></button>
+      </div>
+      <div class="join-sub">
+        <span class="where">Mission Bay, San Francisco</span>
+        <button class="link" type="button" data-open="howtoSheet">How to play</button>
+      </div>
+      <p class="hint keep-line">Keep this page open all game, in one browser.</p>
+
+      <div id="joinOver" class="over-card" hidden>
+        <div class="over-head">
+          <span class="crowned"><svg class="crown" width="30" height="22"><use href="#i-crown"/></svg><img id="overWinnerImg" alt=""></span>
+          <div><h2>The game is over</h2><p id="overWinnerText" class="hint"></p></div>
+        </div>
+        <button class="btn secondary wide" id="seeWinner" type="button">See the winner</button>
+        <div class="closed-label">Joining is closed</div>
+      </div>
+
+      <ol class="checklist" id="checklist">
         <li class="step" id="stepSelfie" data-n="1" data-state="active">
           <span class="mark" aria-hidden="true">1</span>
           <div class="body">
             <h2>Add a selfie</h2>
             <p class="hint">Other players use it to spot you, so take it today.</p>
-            <button class="selfie" id="selfieBtn" type="button">
-              <span id="selfieLabel">Take a selfie</span>
-              <img id="selfieImg" alt="Your selfie" hidden>
-            </button>
+            <div class="selfie-row">
+              <button class="selfie" id="selfieBtn" type="button">
+                <span id="selfieLabel">Take a selfie</span>
+                <img id="selfieImg" alt="Your selfie" hidden>
+              </button>
+              <span class="hint" id="retakeHint" hidden>Tap to retake</span>
+            </div>
             <input type="file" id="selfieInput" accept="image/*" capture="user" hidden>
           </div>
         </li>
-
         <li class="step" id="stepName" data-n="2" data-state="locked">
           <span class="mark" aria-hidden="true">2</span>
           <div class="body">
             <h2><label for="nameInput">Add your name</label></h2>
-            <input id="nameInput" type="text" autocomplete="given-name" maxlength="40"
-                   placeholder="What your friends call you" disabled>
+            <input id="nameInput" type="text" autocomplete="given-name" maxlength="40" placeholder="What your friends call you" disabled>
           </div>
         </li>
-
         <li class="step" id="stepLocation" data-n="3" data-state="locked">
           <span class="mark" aria-hidden="true">3</span>
           <div class="body">
@@ -54,28 +101,206 @@
         </li>
       </ol>
 
-      <button class="btn primary" id="joinBtn" type="button" disabled>Join the game</button>
-      <p class="hint error" id="joinError" role="alert" hidden></p>
+      <div class="join-foot" id="joinFoot">
+        <div class="reason" id="joinReason" role="status" hidden><strong></strong><span></span></div>
+        <button class="btn primary" id="joinBtn" type="button" disabled>Join the game</button>
+        <p class="hint error" id="joinError" role="alert" hidden></p>
+      </div>
     </section>
 
-    <section id="play" class="screen play" hidden>
-      <header class="play-head">
-        <img class="avatar" id="playAvatar" alt="">
-        <div>
-          <div class="who" id="playName"></div>
-          <div class="status" id="playStatus">Finding you…</div>
+    <!-- I4 · This phone isn't in the game -->
+    <section id="lost" class="screen center" hidden>
+      <h2 class="big">This phone isn’t in the game</h2>
+      <p class="lead">If you joined on another phone or browser, ask a host for a recovery link. <span id="lostHosts"></span></p>
+      <button class="btn primary" id="watchBtn" type="button">Watch the game</button>
+      <button class="link" id="joinNewBtn" type="button">Join as a new player</button>
+    </section>
+
+    <!-- I3 · Recovery -->
+    <section id="recovered" class="screen center" hidden>
+      <img class="hero-face" id="recImg" alt="" hidden>
+      <h2 class="big" id="recTitle">Checking your link…</h2>
+      <p class="lead" id="recText"></p>
+      <button class="btn primary" id="recBtn" type="button" hidden>Back to the game</button>
+    </section>
+
+    <!-- The game -->
+    <section id="app" class="app" hidden>
+      <div class="admin-strip" id="adminStrip" hidden><span></span>Admin mode</div>
+      <header class="app-head">
+        <img class="avatar" id="meAvatar" alt="">
+        <div class="who">
+          <div class="who-name" id="meName"></div>
+          <div class="who-status"><span class="dot" id="meDot"></span><span id="meStatus"></span></div>
+        </div>
+        <div class="head-btns">
+          <button class="icon-btn" id="helpBtn" type="button" aria-label="How to play" data-open="howtoSheet">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6" stroke-linecap="round"/><circle cx="12" cy="17" r=".7" fill="currentColor"/></svg>
+          </button>
+          <button class="icon-btn" id="bellBtn" type="button" aria-label="What happened">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15Z" stroke-linejoin="round"/><path d="M10 21h4" stroke-linecap="round"/></svg>
+            <span class="badge-dot" id="bellDot" hidden></span>
+          </button>
+          <button class="admin-mark" id="adminMark" type="button" aria-label="About"><svg width="20" height="20"><use href="#i-mark"/></svg></button>
         </div>
       </header>
-      <div class="banner" id="outBanner" role="status" hidden>
-        <strong>You are not in the game’s mapped area</strong>
-        <span id="outDetail"></span>
-      </div>
-      <div id="map" class="map" role="region" aria-label="Map of the game area"></div>
-    </section>
 
+      <div class="tabs-body">
+        <!-- Map -->
+        <div id="tab-map" class="tab">
+          <div class="banner" id="outBanner" role="status" hidden>
+            <strong>You are not in the game’s mapped area</strong>
+            <span id="outDetail"></span>
+          </div>
+          <div class="banner" id="locBlocked" role="status" hidden>
+            <strong>Your location is off</strong>
+            <span>Tap aA in the address bar, then Website Settings, Location, Allow. Then tap Try again.</span>
+            <button class="btn on-line" id="locRetry" type="button">Try again</button>
+          </div>
+          <div class="map-wrap" id="mapWrap">
+            <div id="map" class="map" role="region" aria-label="Map of the game area"></div>
+            <div class="area-chip" id="areaChip" hidden><span class="dot"></span><span></span></div>
+            <div class="empty-card" id="mapEmpty" hidden><strong>You’re the first one in</strong><span>Others show up here as they join.</span></div>
+          </div>
+          <div class="map-over" id="mapOver" hidden>
+            <div class="over-text">
+              <h2 class="big" id="mapOverTitle"></h2>
+              <p class="lead" id="mapOverText"></p>
+            </div>
+            <div class="meetup">
+              <div class="eyebrow">Afterwards</div>
+              <div class="meetup-title">Meet at the brewery</div>
+              <p class="hint">Everyone heads there when the game ends.</p>
+              <a class="btn secondary wide" href="https://maps.app.goo.gl/sUvEwTWFG8UjXGbt9" target="_blank" rel="noopener">
+                <svg width="20" height="20"><use href="#i-pin"/></svg>Open in Google Maps
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Players -->
+        <div id="tab-players" class="tab" hidden>
+          <div class="result" id="resultBanner" role="status" hidden><strong></strong><span></span></div>
+          <div id="playersBody"></div>
+        </div>
+
+        <!-- Spotted -->
+        <div id="tab-spotted" class="tab" hidden>
+          <h2 class="spotted-title">SPOTTED:<br>CAPTURED</h2>
+          <div id="spottedBody"></div>
+        </div>
+      </div>
+
+      <footer class="dock">
+        <button class="btn primary capture-btn" id="captureBtn" type="button" hidden>
+          <svg width="22" height="22"><use href="#i-camera"/></svg>Capture someone
+        </button>
+        <div class="out-card" id="outCard" hidden>
+          <span class="x-badge"><svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg></span>
+          <div><strong>You're out</strong><span id="outText"></span></div>
+        </div>
+        <nav class="tabs" aria-label="Sections">
+          <button type="button" data-tab="map"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 6l6-2.5 6 2.5 6-2.5v14.5l-6 2.5-6-2.5-6 2.5Z"/><path d="M9 3.5v14.5M15 6v14.5"/></svg>Map</button>
+          <button type="button" data-tab="players"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Players</button>
+          <button type="button" data-tab="spotted"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4.5" y="3" width="15" height="18" rx="1.5"/><rect x="7" y="5.5" width="10" height="10"/></svg>Spotted<span class="badge-dot" id="spottedDot" hidden></span></button>
+        </nav>
+      </footer>
+    </section>
   </main>
 
+  <div class="chips" id="chips" hidden><span class="chip"><span class="spinner"></span>Reconnecting…</span></div>
+
+  <div class="scrim" id="scrim" hidden></div>
+
+  <!-- A2 · How to play -->
+  <div class="sheet" id="howtoSheet" role="dialog" aria-labelledby="howtoTitle" hidden>
+    <div class="grabber"></div>
+    <h2 class="sheet-title" id="howtoTitle">How to play</h2>
+    <ol class="rules" id="howtoList"></ol>
+    <p class="note">Keep this page open all game, in one browser. That's how the game knows this phone is you.</p>
+    <button class="btn primary" type="button" data-close="howtoSheet">Got it</button>
+  </div>
+
+  <!-- G · Feed -->
+  <div class="sheet tall" id="feedSheet" role="dialog" aria-labelledby="feedTitle" hidden>
+    <div class="grabber"></div>
+    <div class="sheet-head"><h2 class="sheet-title" id="feedTitle">What happened</h2><button class="link" type="button" data-close="feedSheet">Close</button></div>
+    <div id="feedBody" class="feed"></div>
+  </div>
+
+  <!-- H1-H3 · Magic code (fixed dark) -->
+  <div class="sheet code-sheet" id="codeSheet" role="dialog" aria-labelledby="codeTitle" hidden>
+    <div class="grabber"></div>
+    <form id="codeForm" class="code-form">
+      <h2 class="code-title" id="codeTitle">WHAT IS THE MAGIC CODE?</h2>
+      <input id="codeInput" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Magic code">
+      <p class="code-nope" id="codeNope" hidden>Nope.</p>
+      <label class="code-name" id="codeNameWrap" hidden>Your name, so players know who's hosting
+        <input id="codeName" type="text" maxlength="40" autocomplete="given-name">
+      </label>
+      <button class="btn primary" type="submit">Unlock</button>
+    </form>
+    <div id="codeOk" class="code-ok" hidden>
+      <h2 class="code-title">You’re an admin</h2>
+      <p>Tap any player to manage them. Game controls live behind the same mark.</p>
+      <button class="btn primary" id="openTools" type="button">Open admin tools</button>
+    </div>
+  </div>
+
+  <!-- H4/H5 · Admin tools -->
+  <div class="sheet tall" id="toolsSheet" role="dialog" aria-labelledby="toolsTitle" hidden>
+    <div class="grabber"></div>
+    <div class="sheet-head"><h2 class="sheet-title" id="toolsTitle">Admin tools</h2><button class="link" type="button" data-close="toolsSheet">Close</button></div>
+    <div class="tool-row">
+      <div><strong>Start time</strong><span class="hint">Joining opens and the countdown ends at this time.</span></div>
+      <input type="time" id="startTime" aria-label="Start time">
+    </div>
+    <button class="btn primary" id="startNow" type="button">Start now</button>
+    <div class="tool-row"><div><strong>Admins</strong><span class="hint" id="adminList"></span></div></div>
+    <div class="tool-row">
+      <div><strong>Leave admin mode</strong><span class="hint">Hides these tools on this phone.</span></div>
+      <button class="btn secondary" id="leaveAdmin" type="button">Leave</button>
+    </div>
+    <button class="btn danger" id="resetBtn" type="button">Reset game</button>
+    <div class="confirm" id="resetConfirm" hidden>
+      <strong>Reset the whole game?</strong>
+      <p>Every player, capture and photo is deleted. Everyone has to join again. This can’t be undone.</p>
+      <div class="confirm-btns">
+        <button class="btn secondary" id="resetKeep" type="button">Keep the game</button>
+        <button class="btn danger-fill" id="resetYes" type="button">Yes, reset</button>
+      </div>
+    </div>
+    <p class="hint error" id="toolsError" hidden></p>
+  </div>
+
+  <!-- H6-H9 · Player sheet -->
+  <div class="sheet tall" id="playerSheet" role="dialog" aria-labelledby="psName" hidden>
+    <div class="grabber"></div>
+    <div class="ps-head">
+      <img class="ps-face" id="psFace" alt="">
+      <div><h2 class="sheet-title small" id="psName"></h2><p class="hint" id="psMeta"></p></div>
+    </div>
+    <div id="psBody"></div>
+    <p class="hint error" id="psError" hidden></p>
+  </div>
+
+  <!-- D · Capture flow -->
+  <section class="overlay" id="captureFlow" hidden></section>
+  <input type="file" id="captureInput" accept="image/*" capture="environment" hidden>
+
+  <!-- D4 · Victim takeover -->
+  <section class="takeover" id="takeover" role="alertdialog" aria-labelledby="toTitle" hidden>
+    <div class="eyebrow">Capture</div>
+    <h2 id="toTitle"></h2>
+    <div class="to-photo"><figure class="polaroid tilt-right"><img id="toImg" alt=""><figcaption><strong id="toCaption"></strong><span>just now</span></figcaption></figure></div>
+    <div class="to-btns">
+      <button class="btn to-yes" id="toYes" type="button">Yes, they got me</button>
+      <button class="btn to-no" id="toNo" type="button">No, they didn’t</button>
+    </div>
+  </section>
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script type="module" src="app.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script type="module" src="/app.js"></script>
 </body>
 </html>
