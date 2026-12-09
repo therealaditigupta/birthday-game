@@ -1,0 +1,6 @@
+# Caddy gets a free HTTPS certificate for this domain and forwards traffic to
+# the game. setup.sh replaces SITE_DOMAIN with your real domain.
+SITE_DOMAIN {
+	encode gzip
+	reverse_proxy 127.0.0.1:8000
+}

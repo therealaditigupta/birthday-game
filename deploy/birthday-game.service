@@ -1,0 +1,18 @@
+# Keeps the game server running and restarts it after a crash or reboot.
+# Installed by deploy/setup.sh.
+[Unit]
+Description=Birthday game server
+After=network.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/birthday-game
+ExecStart=/usr/bin/python3 server.py
+Environment=PORT=8000
+# players.json lives here, outside the code folder, so git pulls never touch it.
+Environment=DATA_DIR=/var/lib/birthday-game
+StateDirectory=birthday-game
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

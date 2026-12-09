@@ -20,15 +20,34 @@ Testing away from Mission Bay: open http://localhost:8000/?test. Test mode shows
 
 ## Files
 
-- `index.html`: markup for the join and map screens
-- `styles.css`: theme and layout, light and dark
-- `app.js`: checklist logic, location requests, map
-- `zone.js`: the game outline, the 200 m buffer, and the inside/outside check
-- `server.py`: serves the app and saves each registered player to `players.json` (not committed). Test: `python3 test_server.py`
+Everything in `public/` is served to browsers. Nothing outside it is, so new images, sounds or scripts go in `public/`.
+
+- `public/index.html`: markup for the join and map screens
+- `public/styles.css`: theme and layout, light and dark
+- `public/app.js`: checklist logic, location requests, map
+- `public/zone.js`: the game outline, the 200 m buffer, and the inside/outside check
+- `server.py`: serves `public/` and saves each registered player to `players.json` (not committed; in `$DATA_DIR` if set). Test: `python3 test_server.py`
+- `deploy/`: server setup for AWS Lightsail (see below)
+
+## Deploy (AWS Lightsail)
+
+1. In the Lightsail console, create an Ubuntu 24.04 instance ($5 plan). Attach a static IP, and under Networking open port 443 (HTTPS) next to 22 and 80.
+2. Pick a domain. With no domain of your own, use the static IP with dashes plus `.sslip.io`, e.g. `3-14-15-92.sslip.io` for `3.14.15.92`.
+3. SSH in (the "Connect" button in Lightsail) and run:
+   ```sh
+   git clone https://github.com/therealaditigupta/birthday-game.git
+   cd birthday-game
+   ./deploy/setup.sh 3-14-15-92.sslip.io
+   ```
+4. Open `https://<your domain>`.
+
+To ship a change: push to GitHub, then on the server run `~/birthday-game/deploy/update.sh`. Players live in `/var/lib/birthday-game/players.json`, which updates leave alone. Turn on automatic snapshots in Lightsail to back them up.
+
+Logs: `journalctl -u birthday-game -f`.
 
 ## Adjusting the game area
 
-The outline in `zone.js` was traced from a screenshot, so it can be off by a few meters. Walk the edges, then edit `GAME_AREA`. `INNER_ZONE` holds the smaller Mission Rock outline for a later phase and is not drawn yet. `BUFFER_M` sets the buffer.
+The outline in `public/zone.js` was traced from a screenshot, so it can be off by a few meters. Walk the edges, then edit `GAME_AREA`. `INNER_ZONE` holds the smaller Mission Rock outline for a later phase and is not drawn yet. `BUFFER_M` sets the buffer.
 
 ## Map data
 

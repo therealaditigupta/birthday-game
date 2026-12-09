@@ -44,6 +44,18 @@ with tempfile.TemporaryDirectory() as d:
 
     code, players = call(base, 'GET')
     assert code == 200 and sorted(p['name'] for p in players) == ['Adi', 'Sam'], players
+
+    def status(path):
+        try:
+            with urllib.request.urlopen(base + path) as r:
+                return r.status
+        except urllib.error.HTTPError as e:
+            return e.code
+
+    # The page is public; player data and code are not.
+    assert status('/') == 200 and status('/app.js') == 200
+    for private in ['/players.json', '/server.py', '/.git/config', '/../server.py']:
+        assert status(private) == 404, private
     httpd.shutdown()
 
 print('ok')

@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Serves the game and saves every registered player to players.json.
 
-Run: python3 server.py [port]   (default 8000)
+Run: python3 server.py [port]   (default: $PORT, else 8000)
+
+Only files in public/ are served, so players.json and the code stay private.
+Set DATA_DIR to keep players.json somewhere else (the server uses
+/var/lib/birthday-game).
 
 API:
   GET  /api/players  -> list of players
@@ -18,7 +22,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-DB = ROOT / 'players.json'
+PUBLIC = ROOT / 'public'
+DB = Path(os.environ.get('DATA_DIR') or ROOT) / 'players.json'
 MAX_BODY = 1_000_000  # a 640 px JPEG selfie is about 50-150 KB
 lock = threading.Lock()
 
@@ -53,7 +58,7 @@ def validate(body):
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(ROOT), **kwargs)
+        super().__init__(*args, directory=str(PUBLIC), **kwargs)
 
     def send_json(self, code, data):
         raw = json.dumps(data).encode()
@@ -97,6 +102,8 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 if __name__ == '__main__':
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
+    port = int(sys.argv[1] if len(sys.argv) > 1 else os.environ.get('PORT', 8000))
+    # Stays on 127.0.0.1 even when hosted: Caddy receives the public HTTPS
+    # traffic and forwards it here.
     print(f'Serving on http://localhost:{port}', flush=True)
     ThreadingHTTPServer(('127.0.0.1', port), Handler).serve_forever()
