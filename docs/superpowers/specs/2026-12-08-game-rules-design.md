@@ -140,9 +140,9 @@ Players join on their phones inside the game area around Mission Bay. Each playe
 - **Feed**: section 8.
 - **Admin**: section 6.
 
-## To fill in before launch
+## Meet-up
 
-- The brewery's name and Google Maps link for the meet-up screen.
+- The "Meet at the brewery" screen links to https://maps.app.goo.gl/sUvEwTWFG8UjXGbt9.
 
 ## Not in this version
 
