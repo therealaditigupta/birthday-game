@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="flex:none;background:var(--fog);display:flex;flex-direction:column;gap:8px;padding:8px 20px 30px;font-family:'Bricolage Grotesque',sans-serif;color:var(--ink)">
+<sc-if value="{{ showCapture }}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;justify-content:center;gap:10px;border-radius:14px;background:var(--line);color:var(--on-line);font:600 19px/1 'Bricolage Grotesque',sans-serif;padding:18px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h3L9 4.5h6L16.5 7h3A1.5 1.5 0 0 1 21 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5Z" stroke-linejoin="round"></path><circle cx="12" cy="13" r="3.6"></circle></svg>Capture someone</div></sc-if>
+<sc-if value="{{ showOut }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:var(--card);border:1.5px solid var(--concrete)"><span style="width:30px;height:30px;flex:none;border-radius:50%;background:var(--line);color:var(--on-line);display:grid;place-items:center"><svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"></path></svg></span><div style="display:flex;flex-direction:column;gap:2px"><div style="font:600 16px/1.2 'Bricolage Grotesque',sans-serif">You're out</div><div style="font:400 14px/1.3 'Bricolage Grotesque',sans-serif;color:var(--muted)">{{ outText }}</div></div></div></sc-if>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--concrete);margin:2px -20px 0;padding-top:6px">
+<div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;color:{{ c1 }};font:{{ w1 }} 12.5px/1 'Bricolage Grotesque',sans-serif"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 6l6-2.5 6 2.5 6-2.5v14.5l-6 2.5-6-2.5-6 2.5Z"></path><path d="M9 3.5v14.5M15 6v14.5"></path></svg>Map</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;color:{{ c2 }};font:{{ w2 }} 12.5px/1 'Bricolage Grotesque',sans-serif"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"></rect></svg>Players</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;color:{{ c3 }};font:{{ w3 }} 12.5px/1 'Bricolage Grotesque',sans-serif;position:relative"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4.5" y="3" width="15" height="18" rx="1.5"></rect><rect x="7" y="5.5" width="10" height="10"></rect></svg>Spotted<sc-if value="{{ newSpotted }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:4px;left:calc(50% + 9px);width:9px;height:9px;border-radius:5px;background:var(--line);border:2px solid var(--fog)"></span></sc-if></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:180},&quot;active&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;map&quot;,&quot;players&quot;,&quot;spotted&quot;],&quot;default&quot;:&quot;map&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;mode&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;capture&quot;,&quot;out&quot;,&quot;none&quot;],&quot;default&quot;:&quot;capture&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;outText&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Jason has your polaroid. You can still watch.&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;newSpotted&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const a = this.props.active ?? 'map';
+    const m = this.props.mode ?? 'capture';
+    const c = k => (a === k ? 'var(--ink)' : 'var(--muted)');
+    const w = k => (a === k ? 700 : 500);
+    return {
+      showCapture: m === 'capture', showOut: m === 'out',
+      outText: this.props.outText ?? 'Jason has your polaroid. You can still watch.',
+      newSpotted: !!this.props.newSpotted,
+      c1: c('map'), c2: c('players'), c3: c('spotted'), w1: w('map'), w2: w('players'), w3: w('spotted'),
+    };
+  }
+}
+</script>
+</body>
+</html>
