@@ -30,11 +30,11 @@ class ServerTest(unittest.TestCase):
         cls.httpd.shutdown()
         cls.tmp.cleanup()
 
-    def call(self, method, path, body=None, token=None):
-        headers = {'Content-Type': 'application/json'}
+    def call(self, method, path, body=None, token=None, headers=None, raw=None):
+        headers = {'Content-Type': 'application/json', **(headers or {})}
         if token:
             headers['Authorization'] = f'Bearer {token}'
-        data = json.dumps(body).encode() if body is not None else None
+        data = raw if raw is not None else json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(self.base + path, data=data, method=method, headers=headers)
         try:
             with urllib.request.urlopen(req) as r:
@@ -75,6 +75,18 @@ class ServerTest(unittest.TestCase):
         code, j = self.call('POST', '/api/admin/unlock', {'code': 'Pineapple', 'name': 'Host'})
         self.assertEqual(code, 200)
         self.assertEqual(self.call('POST', '/api/admin/start', {'now': True}, token=j['token'])[0], 200)
+
+    def test_wrong_codes_lock_out_for_a_minute(self):
+        ip = {'X-Forwarded-For': '203.0.113.9'}
+        for _ in range(5):
+            self.assertEqual(self.call('POST', '/api/admin/unlock', {'code': 'guess', 'name': 'X'}, headers=ip)[0], 403)
+        self.assertEqual(self.call('POST', '/api/admin/unlock', {'code': 'pineapple', 'name': 'X'}, headers=ip)[0], 429)
+
+    def test_odd_bodies_get_an_answer(self):
+        self.assertEqual(self.call('POST', '/api/join', raw=b'\xff\xfe')[0], 400)
+        _, j = self.call('POST', '/api/join', {'name': 'Big', 'selfie': SELFIE})
+        code, _ = self.call('POST', '/api/location', {'lat': 10 ** 400, 'lng': 0, 'accuracy': 5}, token=j['token'])
+        self.assertEqual(code, 400)
 
 
 if __name__ == '__main__':

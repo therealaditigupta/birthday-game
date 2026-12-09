@@ -21,7 +21,8 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS game (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   start_at REAL, announced INTEGER NOT NULL DEFAULT 0,
-  ended_at REAL, winner_id TEXT);
+  ended_at REAL, winner_id TEXT,
+  end_moved TEXT);                  -- JSON ids given to the winner at game end
 INSERT OR IGNORE INTO game (id) VALUES (1);
 CREATE TABLE IF NOT EXISTS people (
   id TEXT PRIMARY KEY, token_hash TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
@@ -58,6 +59,8 @@ def connect(path):
     conn = sqlite3.connect(path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
+    if 'end_moved' not in [c[1] for c in conn.execute('PRAGMA table_info(game)')]:
+        conn.execute('ALTER TABLE game ADD COLUMN end_moved TEXT')
     conn.commit()
     return conn
 
@@ -262,6 +265,8 @@ def set_start(conn, now, me, start_at=None, start_now=False):
     require_admin(me)
     if phase(conn, now) == 'over':
         raise GameError('The game is over. Reset it to play again.', 409)
+    if phase(conn, now) == 'running' and not start_now:
+        raise GameError('The game has already started.', 409)
     if start_now:
         start_at = now
     if not isinstance(start_at, (int, float)) or isinstance(start_at, bool):
@@ -283,9 +288,13 @@ def reset(conn, me):
 
 
 def _number(v):
-    if not isinstance(v, (int, float)) or isinstance(v, bool) or math.isnan(v):
+    try:
+        f = float(v)
+    except (TypeError, ValueError, OverflowError):
         raise GameError('Bad location.')
-    return float(v)
+    if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(f):
+        raise GameError('Bad location.')
+    return f
 
 
 def set_location(conn, now, me, lat, lng, accuracy):
@@ -420,8 +429,9 @@ def _check_end(conn, now):
     if len(active) != 1 or not conn.execute('SELECT 1 FROM eliminations WHERE undone=0').fetchone():
         return
     winner = active[0]
-    conn.execute('UPDATE people SET holder_id=? WHERE is_player=1 AND holder_id IS NULL', (winner['id'],))
-    conn.execute('UPDATE game SET ended_at=?, winner_id=?', (now, winner['id']))
+    unowned = [r['id'] for r in conn.execute('SELECT id FROM people WHERE is_player=1 AND holder_id IS NULL')]
+    conn.executemany('UPDATE people SET holder_id=? WHERE id=?', [(winner['id'], u) for u in unowned])
+    conn.execute('UPDATE game SET ended_at=?, winner_id=?, end_moved=?', (now, winner['id'], json.dumps(unowned)))
     _feed(conn, now, f"Game over! {winner['name']} wins.")
 
 
@@ -460,6 +470,20 @@ def admin_eliminate(conn, now, me, pid, reason=None, attacker_id=None, holder_id
     _check_end(conn, now)
 
 
+def _still_moved(conn, target_id, moved):
+    # A later un-elimination may already have put some of these players back in the game.
+    return [m for m in moved if m == target_id or (_person(conn, m) or {'status': None})['status'] == 'out']
+
+
+def _reopen(conn):
+    g = _game(conn)
+    if g['ended_at'] is None:
+        return
+    for u in json.loads(g['end_moved'] or '[]'):
+        conn.execute('UPDATE people SET holder_id=NULL WHERE id=? AND holder_id=?', (u, g['winner_id']))
+    conn.execute('UPDATE game SET ended_at=NULL, winner_id=NULL, end_moved=NULL')
+
+
 def uneliminate(conn, now, me, pid, notes=None):
     require_admin(me)
     target = _player(conn, pid)
@@ -467,13 +491,13 @@ def uneliminate(conn, now, me, pid, notes=None):
         raise GameError(f"{target['name']} is still in.", 409)
     elim = conn.execute('SELECT * FROM eliminations WHERE victim_id=? AND undone=0 ORDER BY id DESC LIMIT 1',
                         (target['id'],)).fetchone()
-    moved = json.loads(elim['moved']) if elim else [target['id']]
+    moved = _still_moved(conn, target['id'], json.loads(elim['moved']) if elim else [target['id']])
+    _reopen(conn)
     conn.executemany('UPDATE people SET holder_id=? WHERE id=?', [(target['id'], m) for m in moved])
     conn.execute("UPDATE people SET status='active', captured_by=NULL, eliminated_at=NULL, elim_reason=NULL, "
                  'elim_notes=? WHERE id=?', (_optional_text(notes), target['id']))
     if elim:
         conn.execute('UPDATE eliminations SET undone=1 WHERE id=?', (elim['id'],))
-    conn.execute('UPDATE game SET ended_at=NULL, winner_id=NULL')
     _feed(conn, now, f"Admin un-eliminated {target['name']}.")
 
 
@@ -481,7 +505,7 @@ def _undo_preview(conn, pid, by_id):
     elim = conn.execute('SELECT moved FROM eliminations WHERE victim_id=? AND undone=0 ORDER BY id DESC LIMIT 1',
                         (pid,)).fetchone()
     counts = {}
-    for m in json.loads(elim['moved']) if elim else []:
+    for m in _still_moved(conn, pid, json.loads(elim['moved'])) if elim else []:
         holder = by_id[m]['holder_id'] if m in by_id else None
         if holder and holder != pid:
             counts[holder] = counts.get(holder, 0) + 1

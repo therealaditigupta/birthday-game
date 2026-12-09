@@ -10,6 +10,7 @@ import re
 import sys
 import threading
 import time
+import traceback
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -40,8 +41,21 @@ def api_join(me, body, m, now, token):
     return {'id': pid, 'token': token}
 
 
-def api_unlock(me, body, m, now, token):
-    pid, token = game.unlock(conn, token, body.get('code'), ADMIN_CODE, body.get('name'))
+failed_unlocks = {}  # ip -> (count, locked_until); guarded by lock
+
+
+def api_unlock(me, body, m, now, token, ip=None):
+    count, until = failed_unlocks.get(ip, (0, 0))
+    if now < until:
+        raise game.GameError('Too many tries. Wait a minute.', 429)
+    try:
+        pid, token = game.unlock(conn, token, body.get('code'), ADMIN_CODE, body.get('name'))
+    except game.GameError:
+        count += 1
+        failed_unlocks[ip] = (count, now + 60 if count % 5 == 0 else 0)
+        raise
+    failed_unlocks.pop(ip, None)
+    pid, token = pid, token = game.unlock(conn, token, body.get('code'), ADMIN_CODE, body.get('name'))
     return {'id': pid, 'token': token}
 
 
@@ -161,12 +175,15 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(404, {'error': 'Not found.'})
         body = {}
         if method == 'POST':
-            size = int(self.headers.get('Content-Length') or 0)
+            try:
+                size = max(0, int(self.headers.get('Content-Length') or 0))
+            except ValueError:
+                return self.send_json(400, {'error': 'Bad request.'})
             if size > MAX_BODY:
                 return self.send_json(413, {'error': 'That photo is too large.'})
             try:
                 body = json.loads(self.rfile.read(size) or b'{}')
-            except json.JSONDecodeError:
+            except ValueError:  # bad JSON or bad UTF-8
                 return self.send_json(400, {'error': 'Bad request.'})
             if not isinstance(body, dict):
                 return self.send_json(400, {'error': 'Bad request.'})
@@ -175,14 +192,19 @@ class Handler(SimpleHTTPRequestHandler):
         with lock:
             try:
                 me = game.person_for(conn, token)
-                result = fn(me, body, m, time.time(), token)
+                # Behind Caddy every request comes from 127.0.0.1; Caddy puts the real IP last in X-Forwarded-For.
+                ip = (self.headers.get('X-Forwarded-For') or self.client_address[0]).split(',')[-1].strip()
+                kwargs = {'ip': ip} if fn is api_unlock else {}
+                result = fn(me, body, m, time.time(), token, **kwargs)
                 conn.commit()
             except game.GameError as e:
                 conn.rollback()
                 return self.send_json(e.status, {'error': str(e)})
             except Exception:
                 conn.rollback()
-                raise
+                self.log_error('Unexpected error on %s %s', method, path)
+                traceback.print_exc()
+                return self.send_json(500, {'error': 'Something went wrong. Try again.'})
         self.send_json(200, result)
 
 

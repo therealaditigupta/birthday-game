@@ -300,6 +300,29 @@ class AdminPlayerTest(unittest.TestCase):
         self.assertEqual((self.pts('Jason'), self.pts('Tyler')), (0, 3))
         self.assertEqual(me_(self.conn, self.toks['Tyler'])['status'], 'active')
 
+    def test_uneliminate_out_of_order_keeps_points_right(self):
+        capture(self.conn, self.toks['Tyler'], self.toks['Ruth'])
+        capture(self.conn, self.toks['Jason'], self.toks['Tyler'])
+        game.uneliminate(self.conn, T0, self.admin(), self.pid('Ruth'))
+        game.uneliminate(self.conn, T0, self.admin(), self.pid('Tyler'))
+        self.assertEqual((self.pts('Jason'), self.pts('Tyler'), self.pts('Ruth')), (0, 0, 0))
+        self.assertEqual(me_(self.conn, self.toks['Ruth'])['holder_id'], self.pid('Ruth'))
+        capture(self.conn, self.toks['Zoe'], self.toks['Ruth'])
+        self.assertEqual(self.pts('Zoe'), 1)
+
+    def test_reopening_returns_unowned_polaroids(self):
+        game.admin_eliminate(self.conn, T0, self.admin(), self.pid('Kai'))
+        for v in ('Tyler', 'Ruth', 'Zoe', 'Dev'):
+            capture(self.conn, self.toks['Jason'], self.toks[v])
+        self.assertEqual(self.pts('Jason'), 5)  # 4 captures + Kai's unowned polaroid at game end
+        game.uneliminate(self.conn, T0, self.admin(), self.pid('Dev'))
+        self.assertEqual(self.pts('Jason'), 3)
+        self.assertIsNone(me_(self.conn, self.toks['Kai'])['holder_id'])
+
+    def test_start_time_locked_once_running(self):
+        with self.assertRaisesRegex(game.GameError, 'already started'):
+            game.set_start(self.conn, T0, self.admin(), start_at=T0 + 600)
+
     def test_uneliminate_after_game_over_reopens(self):
         for v in ('Tyler', 'Ruth', 'Zoe', 'Dev', 'Kai'):
             capture(self.conn, self.toks['Jason'], self.toks[v])

@@ -218,8 +218,13 @@ function render() {
 
 // Move the flow along as the server's view of the capture changes.
 function advance(s) {
-  if (!flow.step) return;
   const mc = s.myCapture;
+  // After a reload the capture is still waiting on the server: bring its checklist back.
+  if (!flow.step && mc?.status === 'pending' && myPlayer(s)?.status === 'active') {
+    Object.assign(flow, { step: 'waiting', victimId: mc.victimId, captureId: mc.id, photo: mc.photo, queued: null, error: null });
+    setFastPolling(true);
+  }
+  if (!flow.step) return;
   // A winning capture also ends the game, so check for success before anything closes the flow.
   if (flow.captureId && mc?.id === flow.captureId && mc.status === 'done') {
     close();

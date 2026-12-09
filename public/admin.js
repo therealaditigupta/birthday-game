@@ -180,7 +180,9 @@ function showEliminate(p, s) {
 
 function showUneliminate(p, s) {
   const undo = p.undo || [];
-  const back = undo.reduce((n, u) => n + u.count, 0) - 1;
+  // The count includes their own polaroid when someone else holds it; that one isn't "getting back".
+  const ownHeld = p.holderId && p.holderId !== p.id ? 1 : 0;
+  const back = undo.reduce((n, u) => n + u.count, 0) - ownHeld;
   const from = undo.map((u) => u.holder);
   const fromText = from.length > 1 ? `${from.slice(0, -1).join(', ')} and ${from.at(-1)}` : from[0];
   const lines = [];
