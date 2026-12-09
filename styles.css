@@ -1,0 +1,183 @@
+/* Palette pulled from the waterfront: fog, bay water, pier concrete, and the
+   orange-red of the line drawn around the game area. */
+:root {
+  --fog: #F1F3EF;
+  --card: #FFFFFF;
+  --concrete: #D7DBD4;
+  --ink: #12222B;
+  --muted: #5B6B71;
+  --bay: #0F4C5C;
+  --line: #FF4B2B;
+  --on-line: #FFFFFF;
+  --locked: #A9B2B0;
+  --font: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fog: #0B1419;
+    --card: #13212A;
+    --concrete: #24343D;
+    --ink: #E8EEEC;
+    --muted: #93A3A8;
+    --bay: #6FB7C7;
+    --line: #FF6A4D;
+    --on-line: #160A06;
+    --locked: #4B5A60;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--fog);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--line); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+.shell {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100%;
+  padding: env(safe-area-inset-top, 0px) max(20px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(20px, env(safe-area-inset-left, 0px));
+}
+.screen { display: flex; flex-direction: column; gap: 28px; padding-block: 32px 40px; }
+
+/* ---------- join ---------- */
+.join-head h1 {
+  margin: 0;
+  font-size: clamp(56px, 17vw, 84px);
+  font-weight: 800;
+  line-height: .88;
+  letter-spacing: -2.5px;
+  font-variation-settings: "opsz" 96;
+}
+.where { margin: 10px 0 0; color: var(--muted); font-size: 17px; }
+
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; }
+.step {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 16px;
+  padding: 20px 0;
+  border-top: 1px solid var(--concrete);
+}
+.step:last-child { border-bottom: 1px solid var(--concrete); }
+.mark {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  font-weight: 600;
+  border: 1.5px solid var(--locked);
+  color: var(--locked);
+  transition: background-color .2s, border-color .2s, color .2s;
+}
+.step h2 { margin: 7px 0 0; font-size: 20px; font-weight: 600; line-height: 1.2; }
+.step h2 label { cursor: inherit; }
+.body { display: grid; gap: 10px; min-width: 0; }
+.hint { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+.step[data-state="locked"] h2, .step[data-state="locked"] .hint { color: var(--locked); }
+.step[data-state="active"] .mark { border-color: var(--ink); color: var(--ink); }
+.step[data-state="done"] .mark { background: var(--line); border-color: var(--line); color: var(--on-line); }
+
+.selfie {
+  width: 132px; height: 132px;
+  border-radius: 50%;
+  border: 1.5px dashed var(--muted);
+  background: var(--card);
+  padding: 0;
+  overflow: hidden;
+  display: grid; place-items: center;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.selfie.has-photo { border: 3px solid var(--line); }
+.selfie img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.selfie:hover { border-color: var(--ink); }
+
+.step input[type="text"] {
+  width: 100%;
+  border: 0;
+  border-bottom: 2px solid var(--concrete);
+  background: transparent;
+  padding: 8px 0;
+  font-size: 22px;
+  border-radius: 0;
+}
+.step input[type="text"]:focus { outline: none; border-bottom-color: var(--line); }
+.step input[type="text"]::placeholder { color: var(--locked); }
+.step input[disabled] { cursor: not-allowed; }
+
+.btn {
+  border-radius: 14px;
+  padding: 15px 20px;
+  font-weight: 600;
+  font-size: 17px;
+  border: 1.5px solid var(--ink);
+  transition: opacity .2s, transform .1s;
+}
+.btn:active:not([disabled]) { transform: scale(.98); }
+.btn[disabled] { opacity: .35; cursor: not-allowed; }
+.btn.secondary { background: transparent; justify-self: start; }
+.btn.primary { background: var(--line); border-color: var(--line); color: var(--on-line); width: 100%; font-size: 19px; padding: 18px 20px; }
+.hint.error { color: var(--line); }
+
+/* ---------- play ---------- */
+.screen.play { gap: 14px; padding-block: 16px 20px; height: 100dvh; }
+.play-head { display: flex; align-items: center; gap: 14px; }
+.avatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 3px solid var(--line); flex: none; }
+.who { font-size: 22px; font-weight: 600; line-height: 1.1; }
+.status { color: var(--muted); font-size: 14.5px; }
+.status.ok { color: var(--bay); }
+
+.banner {
+  background: var(--line);
+  color: var(--on-line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 2px;
+}
+.banner strong { font-size: 17px; }
+.banner span { font-size: 14.5px; opacity: .92; }
+
+.map {
+  flex: 1;
+  min-height: 320px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--concrete);
+  background: var(--concrete);
+}
+.leaflet-container { font-family: var(--font); }
+
+/* Leaflet paths take their colors from these classes, so the theme applies. */
+.zone-line { stroke: var(--line); fill: var(--line); }
+.buffer-line { stroke: var(--line); }
+.outside-mask { fill: var(--fog); }
+.accuracy { stroke: var(--bay); fill: var(--bay); }
+
+.me-pin { background: none; border: 0; }
+.me-pin img {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--card);
+  box-shadow: 0 0 0 2px var(--line), 0 6px 14px rgba(0, 0, 0, .35);
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

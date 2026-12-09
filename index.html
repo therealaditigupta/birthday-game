@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F1F3EF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0B1419" media="(prefers-color-scheme: dark)">
+  <title>Assassin SF</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+
+    <section id="join" class="screen">
+      <header class="join-head">
+        <h1>Assassin</h1>
+        <p class="where">Mission Bay, San Francisco</p>
+      </header>
+
+      <ol class="checklist">
+        <li class="step" id="stepSelfie" data-n="1" data-state="active">
+          <span class="mark" aria-hidden="true">1</span>
+          <div class="body">
+            <h2>Add a selfie</h2>
+            <p class="hint">Other players use it to spot you, so take it today.</p>
+            <button class="selfie" id="selfieBtn" type="button">
+              <span id="selfieLabel">Take a selfie</span>
+              <img id="selfieImg" alt="Your selfie" hidden>
+            </button>
+            <input type="file" id="selfieInput" accept="image/*" capture="user" hidden>
+          </div>
+        </li>
+
+        <li class="step" id="stepName" data-n="2" data-state="locked">
+          <span class="mark" aria-hidden="true">2</span>
+          <div class="body">
+            <h2><label for="nameInput">Add your name</label></h2>
+            <input id="nameInput" type="text" autocomplete="given-name" maxlength="40"
+                   placeholder="What your friends call you" disabled>
+          </div>
+        </li>
+
+        <li class="step" id="stepLocation" data-n="3" data-state="locked">
+          <span class="mark" aria-hidden="true">3</span>
+          <div class="body">
+            <h2>Share your location</h2>
+            <p class="hint" id="locHint">Your browser will ask first. The game uses it to show you on the map.</p>
+            <button class="btn secondary" id="locBtn" type="button" disabled>Share my location</button>
+          </div>
+        </li>
+      </ol>
+
+      <button class="btn primary" id="joinBtn" type="button" disabled>Join the game</button>
+    </section>
+
+    <section id="play" class="screen play" hidden>
+      <header class="play-head">
+        <img class="avatar" id="playAvatar" alt="">
+        <div>
+          <div class="who" id="playName"></div>
+          <div class="status" id="playStatus">Finding you…</div>
+        </div>
+      </header>
+      <div class="banner" id="outBanner" role="status" hidden>
+        <strong>You are not in the game’s mapped area</strong>
+        <span id="outDetail"></span>
+      </div>
+      <div id="map" class="map" role="region" aria-label="Map of the game area"></div>
+    </section>
+
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
