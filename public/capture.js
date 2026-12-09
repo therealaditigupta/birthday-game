@@ -29,7 +29,7 @@ $('captureBtn').addEventListener('click', open);
 /* ---------- result banners on Players (D5, D6) ---------- */
 
 let resultTimer = null;
-export function showResult(title, text) {
+function showResult(title, text) {
   selectTab('players');
   const el = $('resultBanner');
   el.querySelector('strong').textContent = title;

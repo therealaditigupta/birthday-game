@@ -1,6 +1,6 @@
 // G1-G2: the bell sheet. Unread items keep a dot until the sheet closes.
 import { store, subscribe } from './store.js';
-import { $, h, clock, closeSheet, openSheet } from './ui.js';
+import { $, h, clock, openSheet } from './ui.js';
 
 const SEEN_KEY = 'assassin.feedSeen';
 const seenId = () => Number(localStorage.getItem(SEEN_KEY) || 0);
