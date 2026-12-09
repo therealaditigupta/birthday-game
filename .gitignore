@@ -4,3 +4,7 @@ node_modules/
 players.json
 players.tmp
 __pycache__/
+deploy/.host
+.omc/
+game.db
+game.db-journal
