@@ -2,19 +2,17 @@
 
 A phone-first web app for a live game of Assassin around Mission Bay, San Francisco.
 
-## What works today
+## How it plays
 
-1. A player adds a selfie, then their name, then shares their location. Each step unlocks the next, and "Join the game" stays off until all three are done.
-2. After joining, the map shows the game area (China Basin Park to 16th St, between 3rd St and the water) and puts the player's selfie at their position.
-3. A player more than 200 m outside the outline sees "You are not in the game's mapped area". Inside that 200 m band they still count, to absorb GPS drift.
+The rules are in `docs/superpowers/specs/2026-12-08-game-rules-design.md` and the screens in `docs/design/`. In short: a host sets a start time (or taps Start now), players join from inside the game area with a selfie, and a capture counts once the victim confirms on their own phone and both phones are within 50 m. The catcher takes every polaroid the victim held. The last player standing wins.
 
 ## Run it
 
 ```sh
-python3 server.py
+ADMIN_CODE=letmein python3 server.py
 ```
 
-Open http://localhost:8000. Browsers only share location on `localhost` or an `https` page, so testing on a phone needs the app hosted over https (or a tunnel such as `tailscale serve` or `ngrok`).
+Open http://localhost:8000. To become a host, tap the polaroid icon at the top right and enter the `ADMIN_CODE`. Browsers only share location on `localhost` or an `https` page, so testing on a phone needs the app hosted over https (or a tunnel such as `tailscale serve` or `ngrok`).
 
 Testing away from Mission Bay: open http://localhost:8000/?test. Test mode shows your pin wherever you are and lets the map pan and zoom out past the game area. The "not in the game's mapped area" banner still shows, so you can see what real players would see.
 
@@ -22,11 +20,16 @@ Testing away from Mission Bay: open http://localhost:8000/?test. Test mode shows
 
 Everything in `public/` is served to browsers. Nothing outside it is, so new images, sounds or scripts go in `public/`.
 
-- `public/index.html`: markup for the join and map screens
-- `public/styles.css`: theme and layout, light and dark
-- `public/app.js`: checklist logic, location requests, map
+- `public/index.html`: markup for every screen and sheet
+- `public/styles.css`: design tokens and layout, light and dark
+- `public/app.js`: picks the screen and wires up the header, tabs and sheets
+- `public/store.js`, `api.js`: polls `/api/state` every 3 s and sends requests with the player's token
+- `public/core.js`, `ui.js`: shared helpers (tabs, location watching, DOM helpers)
+- `public/countdown.js`, `join.js`, `map.js`, `capture.js`, `players.js`, `spotted.js`, `feed.js`, `admin.js`: one file per screen
 - `public/zone.js`: the game outline, the 200 m buffer, and the inside/outside check
-- `server.py`: serves `public/` and saves each registered player to `players.json` (not committed; in `$DATA_DIR` if set). Test: `python3 test_server.py`
+- `game.py`: every game rule, on a SQLite file (`game.db`, in `$DATA_DIR` if set; not committed)
+- `server.py`: serves `public/`, photos, and the JSON API; reads `PORT`, `DATA_DIR` and `ADMIN_CODE`
+- `test_game.py`, `test_server.py`: run with `python3 -m unittest`
 - `deploy/`: server setup for AWS Lightsail (see below)
 
 ## Deploy (AWS Lightsail)
@@ -39,9 +42,10 @@ Everything in `public/` is served to browsers. Nothing outside it is, so new ima
    cd birthday-game
    ./deploy/setup.sh 3-14-15-92.sslip.io
    ```
+   It asks for the host magic code once and keeps it in `/etc/birthday-game.env` on the server only.
 4. Open `https://<your domain>`.
 
-To ship a change: push to GitHub, then on the server run `~/birthday-game/deploy/update.sh`. Players live in `/var/lib/birthday-game/players.json`, which updates leave alone. Turn on automatic snapshots in Lightsail to back them up.
+To ship a change from your Mac: `./deploy/deploy.sh` (tests, pushes, updates the server, checks the site). Or push to GitHub and run `~/birthday-game/deploy/update.sh` on the server. The game lives in `/var/lib/birthday-game/game.db`, which updates leave alone. To change the magic code, edit `/etc/birthday-game.env` and run `sudo systemctl restart birthday-game`. Turn on automatic snapshots in Lightsail to back them up.
 
 Logs: `journalctl -u birthday-game -f`.
 

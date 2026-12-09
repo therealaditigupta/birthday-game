@@ -9,6 +9,13 @@ cd "$(dirname "$0")/.."
 sudo apt-get update
 sudo apt-get install -y caddy python3
 
+# The host magic code stays on the server, never in git.
+if [ ! -f /etc/birthday-game.env ]; then
+  read -rsp "Host magic code: " CODE; echo
+  printf 'ADMIN_CODE=%s\n' "$CODE" | sudo tee /etc/birthday-game.env >/dev/null
+  sudo chmod 600 /etc/birthday-game.env
+fi
+
 sudo cp deploy/birthday-game.service /etc/systemd/system/
 sed "s/SITE_DOMAIN/$DOMAIN/" deploy/Caddyfile | sudo tee /etc/caddy/Caddyfile >/dev/null
 

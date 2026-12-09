@@ -13,7 +13,7 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   echo "Uncommitted changes. Commit them before deploying."; exit 1
 fi
 
-python3 test_server.py >/dev/null 2>&1 || { echo "Tests failed. Not deploying."; python3 test_server.py; exit 1; }
+python3 -m unittest -q >/dev/null 2>&1 || { echo "Tests failed. Not deploying."; python3 -m unittest -q; exit 1; }
 
 git push origin main
 ssh -i "$KEY" -o StrictHostKeyChecking=accept-new "ubuntu@$HOST" '~/birthday-game/deploy/update.sh'

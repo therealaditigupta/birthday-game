@@ -9,9 +9,11 @@ User=ubuntu
 WorkingDirectory=/home/ubuntu/birthday-game
 ExecStart=/usr/bin/python3 server.py
 Environment=PORT=8000
-# players.json lives here, outside the code folder, so git pulls never touch it.
+# game.db lives here, outside the code folder, so git pulls never touch it.
 Environment=DATA_DIR=/var/lib/birthday-game
 StateDirectory=birthday-game
+# ADMIN_CODE (the host magic code) lives only on the server, in this file.
+EnvironmentFile=-/etc/birthday-game.env
 Restart=always
 
 [Install]
