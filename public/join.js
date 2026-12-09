@@ -1,7 +1,7 @@
 import { api, setIdentity } from './api.js';
 import { refresh, store, subscribe } from './store.js';
 import { $, formatDistance, plural } from './ui.js';
-import { TEST_MODE, setPosition, watchLocation, position, selectTab, showScreen } from './core.js';
+import { TEST_MODE, setPosition, watchLocation, position, selectTab, showScreen, ui } from './core.js';
 import { locate } from './zone.js';
 
 const state = { selfie: null, name: '' };
@@ -156,6 +156,12 @@ locBtn.addEventListener('click', () => {
   );
 });
 
+$('joinBack').addEventListener('click', () => {
+  ui.hostJoining = false;
+  $('joinBack').hidden = true;
+  refresh();
+});
+
 const joinError = $('joinError');
 joinBtn.addEventListener('click', async () => {
   if (joinBtn.disabled) return;
@@ -166,6 +172,8 @@ joinBtn.addEventListener('click', async () => {
   try {
     setIdentity(await api('/api/join', { name: state.name.trim(), selfie: state.selfie }));
     sessionStorage.removeItem('assassin.watch');
+    ui.hostJoining = false;
+    $('joinBack').hidden = true;
     watchLocation();
     await refresh();
     selectTab('map');

@@ -22,7 +22,10 @@ function route(s) {
   const watching = sessionStorage.getItem('assassin.watch') && s.game.phase !== 'waiting';
 
   if (s.game.phase !== 'waiting') stopCountdown();
-  if (player || host || watching) {
+  if (host && ui.hostJoining && s.game.phase === 'running') {
+    showScreen('join');
+    $('joinBack').hidden = false;
+  } else if (player || host || watching) {
     if ($('app').hidden) { showScreen('app'); selectTab(ui.tab); }
     if (player && player.status === 'active') watchLocation();
     renderHeader(s, player);
@@ -60,6 +63,7 @@ function renderHeader(s, player) {
 function renderDock(s, player) {
   const running = s.game.phase === 'running';
   $('captureBtn').hidden = !(player && player.status === 'active' && running);
+  $('hostJoinBtn').hidden = !(s.me && !s.me.isPlayer && running);
   const out = player && player.status === 'out' && running;
   $('outCard').hidden = !out;
   if (out) $('outText').textContent = `${player.holder || 'Nobody'} has your polaroid. You can still watch.`;
@@ -72,6 +76,15 @@ async function keepAwake() {
   } catch { /* not allowed right now; try again on the next visibility change */ }
 }
 
+$('hostJoinBtn').addEventListener('click', () => {
+  ui.hostJoining = true;
+  const name = $('nameInput');
+  if (!name.value && store.state?.me?.name) {
+    name.value = store.state.me.name;
+    name.dispatchEvent(new Event('input'));
+  }
+  route(store.state);
+});
 document.querySelectorAll('.tabs [data-tab]').forEach((b) => b.addEventListener('click', () => selectTab(b.dataset.tab)));
 document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => openSheet(b.dataset.open)));
 document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => closeSheet(b.dataset.close)));

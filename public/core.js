@@ -12,7 +12,8 @@ export function showScreen(name) {
 }
 
 const views = {};
-export const ui = { tab: 'map' };
+// hostJoining: a host tapped "Join the game as a player" and is on the join screen.
+export const ui = { tab: 'map', hostJoining: false };
 export function registerTab(name, render) { views[name] = render; }
 export function renderTab() { if (store.state) views[ui.tab]?.(store.state); }
 
